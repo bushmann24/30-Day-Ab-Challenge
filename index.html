@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>30-Day Ab Challenge Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; }
+        .card { background-color: #1e293b; border: 1px solid #334155; }
+        input[type="checkbox"]:checked + label { text-decoration: line-through; color: #64748b; }
+        .animate-fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-2xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-blue-500 mb-2 tracking-tight">30-DAY ABS</h1>
+            <p class="text-slate-400 font-medium tracking-wide">UNIFORM SET PROGRESSION • V3</p>
+        </header>
+
+        <div id="app" class="space-y-6">
+            </div>
+
+        <div class="mt-12 border-t border-slate-800 pt-8">
+            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-6 text-center">Your Progress History</h3>
+            <div id="history-list" class="grid grid-cols-5 gap-3 md:grid-cols-10">
+                </div>
+        </div>
+
+        <div class="mt-12 flex flex-col items-center gap-4">
+            <button onclick="resetAll()" class="text-xs text-slate-600 hover:text-red-400 font-medium transition uppercase tracking-widest">
+                Reset All Progress
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // THE DATA: Uniform 5-set progression (V3)
+        const challengeData = [
+            { day: 1, sit: "10", flutter: "20", plank: "30s" },
+            { day: 2, sit: "14", flutter: "40", plank: "40s" },
+            { day: 3, sit: "16", flutter: "60", plank: "45s" },
+            { day: 4, sit: "20", flutter: "20", plank: "20s", rest: true },
+            { day: 5, sit: "24", flutter: "80", plank: "50s" },
+            { day: 6, sit: "26", flutter: "100 (5 sets of 20)", plank: "1m" },
+            { day: 7, sit: "28", flutter: "110 (5 sets of 22)", plank: "1m 10s" },
+            { day: 8, sit: "20", flutter: "20", plank: "20s", rest: true },
+            { day: 9, sit: "30", flutter: "120 (5 sets of 24)", plank: "1m 20s" },
+            { day: 10, sit: "32", flutter: "130 (5 sets of 26)", plank: "1m 30s" },
+            { day: 11, sit: "34 (2 sets of 17)", flutter: "140 (5 sets of 28)", plank: "1m 40s" },
+            { day: 12, sit: "20", flutter: "20", plank: "20s", rest: true },
+            { day: 13, sit: "36 (2 sets of 18)", flutter: "150 (5 sets of 30)", plank: "1m 45s" },
+            { day: 14, sit: "38 (2 sets of 19)", flutter: "160 (5 sets of 32)", plank: "1m 50s" },
+            { day: 15, sit: "40 (2 sets of 20)", flutter: "180 (5 sets of 36)", plank: "2m (2 sets of 1m)" },
+            { day: 16, sit: "20", flutter: "20", plank: "20s", rest: true },
+            { day: 17, sit: "42 (2 sets of 21)", flutter: "190 (5 sets of 38)", plank: "2m 10s (2 sets of 65s)" },
+            { day: 18, sit: "44 (2 sets of 22)", flutter: "200 (5 sets of 40)", plank: "2m 20s (2 sets of 70s)" },
+            { day: 19, sit: "46 (2 sets of 23)", flutter: "210 (5 sets of 42)", plank: "2m 30s (2 sets of 75s)" },
+            { day: 20, sit: "20", flutter: "20", plank: "20s", rest: true },
+            { day: 21, sit: "50 (2 sets of 25)", flutter: "220 (5 sets of 44)", plank: "2m 40s (2 sets of 80s)" },
+            { day: 22, sit: "52 (2 sets of 26)", flutter: "230 (5 sets of 46)", plank: "2m 50s (2 sets of 85s)" },
+            { day: 23, sit: "54 (2 sets of 27)", flutter: "240 (5 sets of 48)", plank: "3m (3 sets of 1m)" },
+            { day: 24, sit: "20", flutter: "20", plank: "20s", rest: true },
+            { day: 25, sit: "60 (2 sets of 30)", flutter: "250 (5 sets of 50)", plank: "3m 10s (3 sets of 63s)" },
+            { day: 26, sit: "62 (2 sets of 31)", flutter: "260 (5 sets of 52)", plank: "3m 20s (4 sets of 50s)" },
+            { day: 27, sit: "64 (2 sets of 32)", flutter: "280 (5 sets of 56)", plank: "3m 30s (3 sets of 70s)" },
+            { day: 28, sit: "20", flutter: "20", plank: "20s", rest: true },
+            { day: 29, sit: "68 (2 sets of 34)", flutter: "290 (5 sets of 58)", plank: "3m 40s (4 sets of 55s)" },
+            { day: 30, sit: "70 (2 sets of 35)", flutter: "300 (5 sets of 60)", plank: "4m (4 sets of 1m)" }
+        ];
+
+        // LOGIC: Persistent State
+        let currentDay = parseInt(localStorage.getItem('abChallengeDay')) || 1;
+        let completedDays = JSON.parse(localStorage.getItem('abCompletedList')) || [];
+
+        function render() {
+            const app = document.getElementById('app');
+            const historyList = document.getElementById('history-list');
+            const data = challengeData[currentDay - 1];
+
+            // 1. Render Workout Card
+            if (currentDay > 30) {
+                app.innerHTML = `
+                    <div class="card p-10 rounded-3xl text-center shadow-2xl border-green-500/30 animate-fade-in">
+                        <div class="text-6xl mb-4">🏆</div>
+                        <h2 class="text-3xl font-black text-green-400 mb-2">CHALLENGE COMPLETE</h2>
+                        <p class="text-slate-400">You built a core of steel. Keep the momentum going!</p>
+                        <button onclick="resetAll()" class="mt-8 bg-slate-700 hover:bg-slate-600 px-6 py-2 rounded-full text-sm font-bold uppercase tracking-widest transition">Start Over</button>
+                    </div>`;
+            } else {
+                app.innerHTML = `
+                    <div class="card p-6 md:p-8 rounded-3xl shadow-2xl animate-fade-in">
+                        <div class="flex justify-between items-center mb-8">
+                            <span class="bg-blue-900/50 text-blue-400 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-[0.2em] border border-blue-500/20">
+                                ${data.rest ? 'Active Recovery' : 'Work Phase'}
+                            </span>
+                            <h2 class="text-2xl font-black italic tracking-tight">DAY ${data.day}</h2>
+                        </div>
+
+                        <div class="space-y-6">
+                            ${renderExercise("Sit-ups", data.sit)}
+                            ${renderExercise("Flutter Kicks", data.flutter)}
+                            ${renderExercise("Plank", data.plank)}
+                        </div>
+
+                        <button onclick="nextDay()" class="w-full mt-10 bg-blue-600 hover:bg-blue-500 py-5 rounded-2xl font-black text-xl transition-all active:scale-[0.98] shadow-xl shadow-blue-600/20 uppercase tracking-tighter">
+                            Complete Workout
+                        </button>
+                    </div>
+                    
+                    <div class="flex justify-between items-center px-4 text-[11px] font-black text-slate-500 uppercase tracking-widest">
+                       <button onclick="changeDay(-1)" class="hover:text-white transition disabled:opacity-0" ${currentDay === 1 ? 'disabled' : ''}>← Back</button>
+                       <span class="text-slate-400">Step ${currentDay} of 30</span>
+                       <button onclick="changeDay(1)" class="hover:text-white transition disabled:opacity-0" ${currentDay === 30 ? 'disabled' : ''}>Skip →</button>
+                    </div>
+                `;
+            }
+
+            // 2. Render History List (Grid)
+            historyList.innerHTML = '';
+            for (let i = 1; i <= 30; i++) {
+                const isFinished = completedDays.includes(i);
+                const isToday = i === currentDay;
+                
+                let classes = "w-full aspect-square rounded-lg border-2 flex items-center justify-center text-[10px] font-bold transition-all ";
+                if (isFinished) {
+                    classes += "bg-green-500 border-green-500 text-slate-900 shadow-lg shadow-green-500/20";
+                } else if (isToday) {
+                    classes += "border-blue-500 text-blue-500 animate-pulse shadow-lg shadow-blue-500/20";
+                } else {
+                    classes += "border-slate-800 text-slate-700 bg-slate-900/50";
+                }
+
+                historyList.innerHTML += `
+                    <div class="${classes}">
+                        ${isFinished ? '✓' : i}
+                    </div>
+                `;
+            }
+        }
+
+        function renderExercise(name, value) {
+            return `
+                <div class="group">
+                    <h3 class="text-slate-500 text-[10px] font-black uppercase tracking-[0.15em] mb-3 group-hover:text-blue-400 transition">${name}</h3>
+                    <div class="flex items-center gap-4 bg-slate-900/40 p-4 rounded-xl border border-white/5">
+                        <input type="checkbox" id="${name}" class="w-6 h-6 rounded-md border-slate-700 bg-slate-800 text-blue-600 focus:ring-0 transition cursor-pointer">
+                        <label for="${name}" class="text-xl font-bold tracking-tight cursor-pointer">${value}</label>
+                    </div>
+                </div>
+            `;
+        }
+
+        function nextDay() {
+            if (!completedDays.includes(currentDay)) {
+                completedDays.push(currentDay);
+                localStorage.setItem('abCompletedList', JSON.stringify(completedDays));
+            }
+
+            if (currentDay < 31) {
+                currentDay++;
+                localStorage.setItem('abChallengeDay', currentDay);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                render();
+            }
+        }
+
+        function changeDay(delta) {
+            currentDay += delta;
+            render();
+        }
+
+        function resetAll() {
+            if (confirm("This will erase all checkmarks and progress. Reset?")) {
+                currentDay = 1;
+                completedDays = [];
+                localStorage.clear();
+                render();
+            }
+        }
+
+        // Initialize
+        render();
+    </script>
+</body>
+</html>
